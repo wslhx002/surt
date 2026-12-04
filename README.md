@@ -1,1 +1,81 @@
-# surt
+# Surt AI
+
+Surt AI 是一个基于 Expo React Native 的原生手机 AI 聊天应用。用户打开应用后输入自己的 API Key，即可直接调用 OpenAI 兼容的 Chat Completions 接口，无需注册账号或搭建服务器。
+
+## 功能
+
+- Android、iOS 共用一套 TypeScript 代码。
+- 内置 OpenAI、DeepSeek、Moonshot AI 和自定义服务商预设。
+- 支持自定义 Base URL、完整接口地址与模型名称。
+- API Key 使用系统安全存储保存，可修改或清除。
+- 聊天消息支持 Markdown、代码块、停止生成和新对话。
+- 处理无效密钥、限流、网络异常和不兼容响应。
+
+## 运行
+
+推荐使用符合 `package.json` 依赖要求的 Node.js 版本（Node.js 24.3+）。
+
+```bash
+npm install
+npm start
+```
+
+安装支持当前 Expo SDK 的 Expo Go，确保手机和电脑处于同一网络，然后扫描终端中的二维码。也可以运行：
+
+```bash
+npm run android
+npm run ios
+```
+
+`npm run ios` 的原生构建需要 macOS；使用 Expo Go 或 EAS 云构建则不需要本地 Xcode。
+
+## 配置 AI
+
+首次打开选择服务商并填写：
+
+1. **API Key**：所选服务商提供的密钥。
+2. **Base URL**：例如 `https://api.openai.com/v1`，也支持完整的 `/chat/completions` 地址。
+3. **模型名称**：例如 `gpt-4o-mini`、`deepseek-chat`。
+
+自定义服务必须兼容非流式 OpenAI Chat Completions 请求与响应。调用产生的模型费用由对应服务商收取。
+
+## 安全说明
+
+- API Key 保存在设备的 iOS Keychain 或 Android 加密存储中，不会写入源码、日志或 Git。
+- 请求从手机直接发送到用户配置的服务商，本项目没有中转服务器、统计上报或账号系统。
+- 对话只保存在当前运行内存中，开始新对话或重启应用后不会恢复。
+- 请勿分享包含真实密钥的截图、日志或配置文件。
+
+## 检查与测试
+
+测试使用模拟请求和模拟安全存储，不需要真实 API Key。
+
+```bash
+npm run typecheck
+npm run lint
+npm test
+npm run export -- --platform android
+npm run export -- --platform ios
+```
+
+## 构建安装包
+
+使用 EAS 前需要登录 Expo 账号并初始化云端项目：
+
+```bash
+npx eas-cli@latest login
+npx eas-cli@latest init
+```
+
+构建内部测试用 Android APK：
+
+```bash
+npx eas-cli@latest build --platform android --profile preview
+```
+
+构建正式 Android 或 iOS 包：
+
+```bash
+npx eas-cli@latest build --platform android --profile production
+npx eas-cli@latest build --platform ios --profile production
+```
