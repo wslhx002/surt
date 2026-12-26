@@ -1,5 +1,7 @@
 import {
   buildChatCompletionUrl,
+  buildModelsUrl,
+  fetchModels,
   sendChatCompletion,
   validateAIConfig,
 } from '../src/api';
@@ -41,6 +43,13 @@ describe('AI configuration', () => {
     );
     expect(validateAIConfig({ ...config, baseUrl: 'not a url' })).toContain('有效的 Base URL');
     expect(validateAIConfig(config)).toBeNull();
+  });
+
+  it('builds the models URL from either the root or the completions URL', () => {
+    expect(buildModelsUrl('https://api.example.com/v1/')).toBe('https://api.example.com/v1/models');
+    expect(buildModelsUrl('https://api.example.com/v1/chat/completions')).toBe(
+      'https://api.example.com/v1/models',
+    );
   });
 });
 
@@ -118,5 +127,60 @@ describe('sendChatCompletion', () => {
     await expect(sendChatCompletion(config, messages)).rejects.toMatchObject({
       name: 'AbortError',
     });
+  });
+
+  it('merges custom request headers into the request', async () => {
+    jest.mocked(global.fetch).mockResolvedValue(
+      jsonResponse({ choices: [{ message: { content: 'ok' } }] }),
+    );
+
+    await sendChatCompletion(
+      { ...config, headers: { 'X-Org-Id': 'my-org' } },
+      messages,
+    );
+
+    expect(global.fetch).toHaveBeenCalledWith(
+      'https://api.example.com/v1/chat/completions',
+      expect.objectContaining({
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer test-key',
+          'X-Org-Id': 'my-org',
+        },
+      }),
+    );
+  });
+});
+
+describe('fetchModels', () => {
+  beforeEach(() => {
+    global.fetch = jest.fn();
+  });
+
+  it('requests the model list and returns sorted unique ids', async () => {
+    jest.mocked(global.fetch).mockResolvedValue(
+      jsonResponse({ data: [{ id: 'b-model' }, { id: 'a-model' }, { id: 'b-model' }] }),
+    );
+
+    await expect(fetchModels(config)).resolves.toEqual(['a-model', 'b-model']);
+    expect(global.fetch).toHaveBeenCalledWith(
+      'https://api.example.com/v1/models',
+      expect.objectContaining({
+        method: 'GET',
+        headers: expect.objectContaining({ Authorization: 'Bearer test-key' }),
+      }),
+    );
+  });
+
+  it('explains when the provider cannot list models', async () => {
+    jest.mocked(global.fetch).mockResolvedValue(jsonResponse({ object: 'list' }));
+    await expect(fetchModels(config)).rejects.toThrow(
+      '该服务不支持获取模型列表，请手动添加模型名称',
+    );
+  });
+
+  it('surfaces authentication failures', async () => {
+    jest.mocked(global.fetch).mockResolvedValue(jsonResponse({}, 401));
+    await expect(fetchModels(config)).rejects.toThrow('API Key 无效或没有权限，请检查配置');
   });
 });

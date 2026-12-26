@@ -1,13 +1,18 @@
 import { Ionicons } from '@expo/vector-icons';
+import { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { colors } from '../theme';
+import { useTheme } from '../ThemeContext';
+import type { ThemeColors } from '../theme';
 
 interface BrandMarkProps {
   size?: number;
 }
 
 export function BrandMark({ size = 44 }: BrandMarkProps) {
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
+
   return (
     <View
       style={[
@@ -19,15 +24,17 @@ export function BrandMark({ size = 44 }: BrandMarkProps) {
         },
       ]}
     >
-      <Ionicons name="sparkles" size={size * 0.52} color={colors.surface} />
+      <Ionicons name="sparkles" size={size * 0.52} color={colors.onPrimary} />
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  mark: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.primary,
-  },
-});
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
+    mark: {
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: colors.primary,
+    },
+  });
+}

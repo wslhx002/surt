@@ -19,6 +19,22 @@ export function buildChatCompletionUrl(baseUrl: string): string {
     : `${normalized}/chat/completions`;
 }
 
+export function buildModelsUrl(baseUrl: string): string {
+  const normalized = baseUrl.trim().replace(/\/+$/, '');
+  const root = normalized.endsWith('/chat/completions')
+    ? normalized.slice(0, -'/chat/completions'.length)
+    : normalized;
+  return `${root}/models`;
+}
+
+function buildHeaders(config: AIConfig): Record<string, string> {
+  return {
+    'Content-Type': 'application/json',
+    Authorization: `Bearer ${config.apiKey.trim()}`,
+    ...config.headers,
+  };
+}
+
 export function validateAIConfig(config: AIConfig): string | null {
   if (!config.apiKey.trim()) {
     return '请输入 API Key';
@@ -80,10 +96,7 @@ export async function sendChatCompletion(
   try {
     response = await fetch(buildChatCompletionUrl(config.baseUrl), {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${config.apiKey.trim()}`,
-      },
+      headers: buildHeaders(config),
       body: JSON.stringify({
         model: config.model.trim(),
         messages: messages.map(({ role, content }) => ({ role, content })),
@@ -115,4 +128,50 @@ export async function sendChatCompletion(
   }
 
   return content;
+}
+
+interface ModelsResponse {
+  data?: unknown;
+}
+
+export async function fetchModels(config: AIConfig, signal?: AbortSignal): Promise<string[]> {
+  let response: Response;
+
+  try {
+    response = await fetch(buildModelsUrl(config.baseUrl), {
+      method: 'GET',
+      headers: buildHeaders(config),
+      signal,
+    });
+  } catch (error) {
+    if (isAbortError(error)) {
+      throw error;
+    }
+    throw new Error('无法连接 AI 服务，请检查网络、Base URL 和服务商状态');
+  }
+
+  if (!response.ok) {
+    throw new Error(await getErrorMessage(response));
+  }
+
+  let data: ModelsResponse | null;
+  try {
+    data = (await response.json()) as ModelsResponse;
+  } catch {
+    throw new Error('AI 服务返回了无法解析的响应');
+  }
+
+  if (!Array.isArray(data?.data)) {
+    throw new Error('该服务不支持获取模型列表，请手动添加模型名称');
+  }
+
+  const ids = data.data
+    .map((item) => (item as { id?: unknown } | null)?.id)
+    .filter((id): id is string => typeof id === 'string' && !!id.trim());
+
+  if (!ids.length) {
+    throw new Error('未获取到可用模型，请手动添加模型名称');
+  }
+
+  return Array.from(new Set(ids)).sort((a, b) => a.localeCompare(b));
 }

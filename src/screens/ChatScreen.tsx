@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useEffect, useRef, useState, type ComponentRef } from 'react';
+import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -18,7 +18,8 @@ import { sendChatCompletion } from '../api';
 import { BrandMark } from '../components/BrandMark';
 import { MessageBubble } from '../components/MessageBubble';
 import { getProviderPreset } from '../presets';
-import { colors } from '../theme';
+import { useTheme } from '../ThemeContext';
+import type { ThemeColors } from '../theme';
 import type { AIConfig, ChatMessage } from '../types';
 
 interface ChatScreenProps {
@@ -45,6 +46,8 @@ const SUGGESTIONS = [
 ];
 
 export function ChatScreen({ config, onEdit }: ChatScreenProps) {
+  const { colors, mode, toggleMode } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
@@ -136,12 +139,24 @@ export function ChatScreen({ config, onEdit }: ChatScreenProps) {
               <View style={styles.modelRow}>
                 <View style={styles.onlineDot} />
                 <Text style={styles.modelName} numberOfLines={1}>
-                  {getProviderPreset(config.providerId).name} · {config.model}
+                  {config.name || getProviderPreset(config.providerId).name} · {config.model}
                 </Text>
               </View>
             </View>
           </View>
           <View style={styles.headerActions}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={mode === 'dark' ? '切换到浅色模式' : '切换到深色模式'}
+              onPress={toggleMode}
+              style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
+            >
+              <Ionicons
+                name={mode === 'dark' ? 'sunny-outline' : 'moon-outline'}
+                size={20}
+                color={colors.ink}
+              />
+            </Pressable>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="开始新对话"
@@ -279,14 +294,15 @@ export function ChatScreen({ config, onEdit }: ChatScreenProps) {
   );
 }
 
-const styles = StyleSheet.create({
-  flex: {
-    flex: 1,
-  },
-  safeArea: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
+    flex: {
+      flex: 1,
+    },
+    safeArea: {
+      flex: 1,
+      backgroundColor: colors.background,
+    },
   header: {
     minHeight: 68,
     flexDirection: 'row',
@@ -511,10 +527,11 @@ const styles = StyleSheet.create({
   sendDisabled: {
     opacity: 0.35,
   },
-  disclaimer: {
-    color: colors.muted,
-    fontSize: 10,
-    textAlign: 'center',
-    marginTop: 7,
-  },
-});
+    disclaimer: {
+      color: colors.muted,
+      fontSize: 10,
+      textAlign: 'center',
+      marginTop: 7,
+    },
+  });
+}

@@ -5,9 +5,11 @@ Surt AI 是一个基于 Expo React Native 的原生手机 AI 聊天应用。用�
 ## 功能
 
 - Android、iOS 共用一套 TypeScript 代码。
-- 内置 OpenAI、DeepSeek、Moonshot AI 和自定义服务商预设。
-- 支持自定义 Base URL、完整接口地址与模型名称。
-- API Key 使用系统安全存储保存，可修改或清除。
+- 深色 / 浅色主题可随时切换，并记住上次偏好。
+- 内置 OpenAI、DeepSeek、Moonshot AI 快速预设，也可接入任意 OpenAI 兼容服务。
+- 支持渠道名称、Base URL、完整接口地址、自定义请求头与模型名称。
+- 模型可一键从 `/models` 接口获取，也可手动填写。
+- API Key 支持粘贴、显示 / 隐藏，使用系统安全存储保存，可修改或清除。
 - 聊天消息支持 Markdown、代码块、停止生成和新对话。
 - 处理无效密钥、限流、网络异常和不兼容响应。
 
@@ -31,13 +33,13 @@ npm run ios
 
 ## 配置 AI
 
-首次打开选择服务商并填写：
+首次打开应用会进入「添加渠道」页面，填写后点击「保存并开始对话」：
 
-1. **API Key**：所选服务商提供的密钥。
-2. **Base URL**：例如 `https://api.openai.com/v1`，也支持完整的 `/chat/completions` 地址。
-3. **模型名称**：例如 `gpt-4o-mini`、`deepseek-chat`。
+1. **基本信息**：渠道名称（可选）与兼容协议（目前支持 OpenAI Chat Completions）。
+2. **连接**：`Base URL`（例如 `https://api.openai.com/v1`，也支持完整的 `/chat/completions` 地址）、`API Key`（可从剪贴板粘贴）、请求头（可选，格式为 `Key: Value`，每行一条）。
+3. **模型**：点击「获取模型」请求 `/models` 拉取列表，或点击「手动添加」直接填写模型名。
 
-自定义服务必须兼容非流式 OpenAI Chat Completions 请求与响应。调用产生的模型费用由对应服务商收取。
+页面右上角可切换深色 / 浅色主题。自定义服务必须兼容 OpenAI Chat Completions 请求与响应。调用产生的模型费用由对应服务商收取。
 
 ## 安全说明
 

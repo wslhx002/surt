@@ -6,10 +6,21 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ChatScreen } from './src/screens/ChatScreen';
 import { SetupScreen } from './src/screens/SetupScreen';
 import { clearAIConfig, loadAIConfig, saveAIConfig } from './src/secureConfig';
-import { colors } from './src/theme';
+import { ThemeProvider, useTheme } from './src/ThemeContext';
 import type { AIConfig } from './src/types';
 
 export default function App() {
+  return (
+    <SafeAreaProvider>
+      <ThemeProvider>
+        <AppContent />
+      </ThemeProvider>
+    </SafeAreaProvider>
+  );
+}
+
+function AppContent() {
+  const { colors, mode, ready } = useTheme();
   const [config, setConfig] = useState<AIConfig | null>(null);
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState(false);
@@ -56,10 +67,10 @@ export default function App() {
   }
 
   return (
-    <SafeAreaProvider>
-      <StatusBar style="dark" />
-      {loading ? (
-        <View style={styles.loading}>
+    <>
+      <StatusBar style={mode === 'dark' ? 'light' : 'dark'} />
+      {loading || !ready ? (
+        <View style={[styles.loading, { backgroundColor: colors.background }]}>
           <ActivityIndicator size="large" color={colors.primary} />
         </View>
       ) : config && !editing ? (
@@ -73,7 +84,7 @@ export default function App() {
           onCancel={() => setEditing(false)}
         />
       )}
-    </SafeAreaProvider>
+    </>
   );
 }
 
@@ -82,6 +93,5 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.background,
   },
 });
